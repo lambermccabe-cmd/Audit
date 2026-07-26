@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Business Assurance Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#12181f;
+  --paper:#f6f5f1;
+  --card:#ffffff;
+  --line:#e4e1d8;
+  --muted:#6b7280;
+  --accent:#1e5f4f;
+  --accent-light:#e6efec;
+  --crit:#c1272d;
+  --crit-bg:#fbe9e9;
+  --high:#c8641c;
+  --high-bg:#fbeee1;
+  --med:#a3841a;
+  --med-bg:#f7f0dc;
+  --low:#5b6472;
+  --low-bg:#e9eaec;
+  --ns:#7c6ea6;
+  --ns-bg:#eee9f5;
+  --done:#1e5f4f;
+  --shadow: 0 1px 2px rgba(18,24,31,0.06), 0 1px 1px rgba(18,24,31,0.04);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+  min-height:100vh;
+  padding-bottom:40px;
+}
+h1,h2,h3,.disp{font-family:'Space Grotesk',sans-serif;}
+
+/* ---------- Header ---------- */
+.topbar{
+  position:sticky; top:0; z-index:40;
+  background:var(--ink); color:#f6f5f1;
+  padding:14px 18px 12px;
+}
+.topbar-row{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+.brand{display:flex; align-items:baseline; gap:8px;}
+.brand .mark{
+  width:9px;height:9px;border-radius:2px;background:#e8c14a;display:inline-block;
+  transform:rotate(45deg);
+}
+.brand-text{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:16px; letter-spacing:0.2px;}
+.brand-sub{font-size:11px; color:#9aa3ab; font-weight:500;}
+.date-pill{
+  font-size:11.5px; color:#c9cdd1; font-weight:600;
+  background:rgba(255,255,255,0.07); border-radius:20px; padding:5px 10px;
+  white-space:nowrap;
+}
+
+.progress-wrap{margin-top:12px;}
+.progress-label{display:flex; justify-content:space-between; font-size:11.5px; color:#c9cdd1; margin-bottom:5px; font-weight:600;}
+.progress-track{height:7px; border-radius:5px; background:rgba(255,255,255,0.12); overflow:hidden;}
+.progress-fill{height:100%; background:linear-gradient(90deg,#e8c14a,#f0d97a); border-radius:5px; transition:width .3s ease;}
+.outstanding-chip{
+  display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700;
+  background:rgba(193,39,45,0.18); color:#f4a3a6; padding:3px 9px; border-radius:20px; margin-top:8px;
+}
+.outstanding-chip.clear{background:rgba(30,95,79,0.25); color:#8fd8bf;}
+
+/* mode switch */
+.modebar{
+  display:flex; gap:8px; padding:12px 14px 4px; background:var(--paper);
+  border-bottom:1px solid var(--line);
+}
+.mode-btn{
+  flex:1; padding:9px 10px; font-size:12.5px; font-weight:700; border-radius:9px;
+  border:1.5px solid var(--line); background:var(--card); color:var(--muted); cursor:pointer;
+  font-family:'Inter',sans-serif;
+}
+.mode-btn.active{border-color:var(--accent); color:var(--accent); background:var(--accent-light);}
+
+/* ---------- Controls ---------- */
+.controls{padding:12px 14px; background:var(--paper); display:flex; gap:8px; flex-wrap:wrap;}
+.search-input{
+  flex:1; min-width:140px; padding:9px 12px; border-radius:9px; border:1.5px solid var(--line);
+  font-size:13.5px; font-family:'Inter',sans-serif; background:var(--card); color:var(--ink);
+}
+.search-input:focus{outline:none; border-color:var(--accent);}
+.risk-filters{display:flex; gap:6px; flex-wrap:wrap;}
+.rf-btn{
+  padding:7px 10px; border-radius:8px; border:1.5px solid var(--line); background:var(--card);
+  font-size:11.5px; font-weight:700; cursor:pointer; color:var(--muted); font-family:'Inter',sans-serif;
+}
+.rf-btn.active[data-risk="C"]{background:var(--crit); border-color:var(--crit); color:#fff;}
+.rf-btn.active[data-risk="H"]{background:var(--high); border-color:var(--high); color:#fff;}
+.rf-btn.active[data-risk="M"]{background:var(--med); border-color:var(--med); color:#fff;}
+.rf-btn.active[data-risk="other"]{background:var(--low); border-color:var(--low); color:#fff;}
+.rf-btn.active[data-risk="open"]{background:var(--accent); border-color:var(--accent); color:#fff;}
+
+/* ---------- Content ---------- */
+.content{padding:12px 14px 24px;}
+
+.dept-card{
+  background:var(--card); border:1px solid var(--line); border-radius:14px; margin-bottom:12px;
+  overflow:hidden; box-shadow:var(--shadow);
+}
+.dept-head{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:13px 14px; cursor:pointer; user-select:none;
+}
+.dept-head-left{display:flex; align-items:center; gap:10px; min-width:0;}
+.dept-title{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.dept-count{font-size:11.5px; color:var(--muted); font-weight:600; white-space:nowrap;}
+.chev{transition:transform .2s ease; color:var(--muted); flex-shrink:0;}
+.dept-card.open .chev{transform:rotate(180deg);}
+
+.risk-bar{height:5px; display:flex; width:100%;}
+.risk-bar span{height:100%;}
+
+.dept-body{max-height:0; overflow:hidden; transition:max-height .25s ease;}
+.dept-card.open .dept-body{max-height:none;}
+
+.item{
+  display:flex; gap:10px; align-items:flex-start; padding:11px 14px; border-top:1px solid var(--line);
+}
+.item.done{background:#fafaf7;}
+.chk{
+  width:22px; height:22px; border-radius:6px; border:2px solid var(--line); flex-shrink:0; margin-top:1px;
+  display:flex; align-items:center; justify-content:center; cursor:pointer; background:#fff;
+}
+.chk.checked{background:var(--done); border-color:var(--done);}
+.chk svg{display:none; width:13px; height:13px;}
+.chk.checked svg{display:block;}
+.item-body{flex:1; min-width:0;}
+.item-top{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:3px;}
+.badge{
+  font-size:10px; font-weight:800; padding:2px 7px; border-radius:5px; letter-spacing:0.3px;
+  font-family:'Inter',sans-serif;
+}
+.badge.C{background:var(--crit-bg); color:var(--crit);}
+.badge.H{background:var(--high-bg); color:var(--high);}
+.badge.M{background:var(--med-bg); color:var(--med);}
+.badge.U, .badge.Reswab, .badge.Other, .badge.Z, .badge.Auto-High{background:var(--low-bg); color:var(--low);}
+.qno{font-size:10.5px; color:var(--muted); font-weight:700;}
+.who-tag{font-size:10px; color:var(--muted); font-weight:600; background:var(--paper); padding:2px 6px; border-radius:5px;}
+.item-text{font-size:13.5px; line-height:1.42; color:var(--ink); white-space:pre-line;}
+.item.done .item-text{color:var(--muted); text-decoration:line-through; text-decoration-color:var(--line);}
+.howto-toggle{font-size:11px; color:var(--accent); font-weight:700; margin-top:5px; cursor:pointer; display:inline-block;}
+.howto-text{font-size:12.5px; color:var(--muted); line-height:1.5; margin-top:6px; padding:9px 10px; background:var(--paper); border-radius:8px; white-space:pre-line; display:none;}
+.howto-text.show{display:block;}
+
+/* Summary / condensed dashboard mode */
+.summary-grid{display:flex; flex-direction:column; gap:10px;}
+.summary-card{
+  background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 15px;
+  box-shadow:var(--shadow);
+}
+.summary-top{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;}
+.summary-dept{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px;}
+.summary-pct{font-size:13px; font-weight:800; color:var(--accent);}
+.summary-track{height:8px; background:var(--paper); border-radius:5px; overflow:hidden; margin-bottom:9px;}
+.summary-fill{height:100%; background:var(--accent); border-radius:5px;}
+.summary-tags{display:flex; gap:6px; flex-wrap:wrap;}
+.stag{font-size:11px; font-weight:700; padding:3px 8px; border-radius:20px;}
+.stag.crit{background:var(--crit-bg); color:var(--crit);}
+.stag.high{background:var(--high-bg); color:var(--high);}
+.stag.med{background:var(--med-bg); color:var(--med);}
+.stag.clear{background:var(--accent-light); color:var(--accent);}
+
+.empty-state{text-align:center; padding:50px 20px; color:var(--muted);}
+.empty-state svg{margin-bottom:10px; opacity:0.5;}
+
+.reset-row{padding:6px 14px 2px; display:flex; justify-content:flex-end;}
+.reset-btn{
+  font-size:11px; color:var(--muted); background:none; border:none; cursor:pointer; font-weight:600;
+  text-decoration:underline; font-family:'Inter',sans-serif; padding:4px;
+}
+.loading{text-align:center; padding:40px; color:var(--muted); font-size:13px;}
+.sync-note{font-size:10.5px; color:#9aa3ab; text-align:center; padding:10px 20px 0;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-row">
+    <div class="brand">
+      <span class="mark"></span>
+      <div>
+        <div class="brand-text">Cleaning &amp; Hygiene</div>
+        <div class="brand-sub" id="dateLabel">—</div>
+      </div>
+    </div>
+    <div class="date-pill" id="teamNote">shared with team</div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span id="progressLabel">Today's checks</span>
+      <span id="progressCount">0 / 0</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div id="outstandingChip" class="outstanding-chip">0 critical/high outstanding</div>
+  </div>
+</div>
+
+<div class="modebar">
+  <button class="mode-btn active" data-mode="checklist">✓ Daily Checklist</button>
+  <button class="mode-btn" data-mode="summary">▤ Department Summary</button>
+</div>
+
+<div class="controls" id="controlsBar">
+  <input class="search-input" id="searchInput" placeholder="Search questions…" />
+  <div class="risk-filters" id="riskFilters">
+    <button class="rf-btn" data-risk="open">Not done</button>
+    <button class="rf-btn" data-risk="C">Critical</button>
+    <button class="rf-btn" data-risk="H">High</button>
+    <button class="rf-btn" data-risk="M">Medium</button>
+    <button class="rf-btn" data-risk="other">Other</button>
+  </div>
+</div>
+
+<div class="reset-row"><button class="reset-btn" id="resetBtn">Clear today's ticks</button></div>
+
+<div class="content" id="content">
+  <div class="loading">Loading audit…</div>
+</div>
+
+<div class="sync-note">Ticks reset automatically each day · everyone on this link shares the same checklist</div>
+
+<script>
+const CLEANING_DATA = [{"id": "clean-0", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.01", "risk": "M", "who": "TM", "text": "Are the external surfaces of the service desk and kiosk area clean?"}, {"id": "clean-1", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.02", "risk": "M", "who": "CS/TM", "text": "Is the store entry clean and presentable for Customers?"}, {"id": "clean-2", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.03", "risk": "M", "who": "CS", "text": "Is all shop front glass clean?"}, {"id": "clean-3", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.04", "risk": "H", "who": "TM", "text": "Is floor cleanliness maintained?"}, {"id": "clean-4", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.05", "risk": "M", "who": "TM", "text": "Are the checkouts clean?"}, {"id": "clean-5", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.06", "risk": "M", "who": "CS", "text": "Are the chrome rails clean?"}, {"id": "clean-6", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.07", "risk": "H", "who": "TM", "text": "Are approved cleaning chemicals being used?"}, {"id": "clean-7", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.08", "risk": "C", "who": "TM", "text": "Are all chemical spray bottles labelled, and do they contain the correct chemical?"}, {"id": "clean-8", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.09", "risk": "M", "who": "CS", "text": "Are waste bins and red recycle bins clean and liners in place?"}, {"id": "clean-9", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.10", "risk": "H", "who": "CS", "text": "Are only up to 10 trolleys pushed on a flat ground?"}, {"id": "clean-10", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.11", "risk": "H", "who": "CS", "text": "Are trolleys free from rubbish and debris?"}, {"id": "clean-11", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.12", "risk": "C", "who": "CS", "text": "Based on visual check are trolleys free from damage and suitable for customer use?"}, {"id": "clean-12", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.13", "risk": "C", "who": "CS", "text": "If the site/centre has travelator wheels on the trolley fleet, were travelator wheels fitted to all trolleys?"}, {"id": "clean-13", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.14", "risk": "H", "who": "TM", "text": "Are the customer baskets clean without build-up?"}, {"id": "clean-14", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.15", "risk": "H", "who": "CS", "text": "Are team members collecting trolleys or using electronic equipment in a safe manner?"}, {"id": "clean-15", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.16", "risk": "H", "who": "CS", "text": "If a scrubber is in operation, was a safety sign erected in the area and no water trail left behind?"}, {"id": "clean-16", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.17", "risk": "U", "who": "D", "text": "Was any training carried out in the department?"}, {"id": "clean-17", "dept": "Customer Service", "deptOrder": 1, "section": "Customer Service", "qno": "1.18", "risk": "U", "who": "D", "text": "Were there any key observations?"}, {"id": "clean-18", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.01", "risk": "H", "who": "TM", "text": "Does the store have sufficient supply of chemicals to trade safely?"}, {"id": "clean-19", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.02", "risk": "Auto-High", "who": "TM", "text": "If the store has NO backstock of D1 Detergent or D4 Sanitiser, are both chemicals still available in every fresh department, attached to all dispensers?"}, {"id": "clean-20", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.03", "risk": "H", "who": "TM", "text": "Are all chemicals within use by date and is there evidence of stock rotation? Is chemical stored neat and tidy and in an upright position?"}, {"id": "clean-21", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.04", "risk": "C", "who": "TM", "text": "Are approved chemicals being used in accordance with the manufacturer\u2019s instructions? (Chemical Storage Area)"}, {"id": "clean-22", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.05", "risk": "C", "who": "CS", "text": "Are approved cleaning chemicals being used?"}, {"id": "clean-23", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.06", "risk": "C", "who": "TM", "text": "If the site/centre has travelator wheels on the trolley fleet, Is the daily trolley sign off available and completed?"}, {"id": "clean-24", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.07", "risk": "H", "who": "CS", "text": "Are all Coles Services cleaning trolleys visibly clean and all equipment free from build-up?"}, {"id": "clean-25", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.08", "risk": "C", "who": "CS", "text": "Are all chemicals connected to the correct dial on the EcoMulti? Ensure chemical drums are not empty or out of date."}, {"id": "clean-26", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.09", "risk": "M", "who": "CS", "text": "Is the cleaning wet room/station clean?"}, {"id": "clean-27", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.10", "risk": "H", "who": "CS", "text": "Latest chemical wall chart displayed in the Coles Services Area?"}, {"id": "clean-28", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.11", "risk": "H", "who": "CS", "text": "Is all the correct, colour coded, (black) cleaning equipment available and clean?"}, {"id": "clean-29", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.12", "risk": "M", "who": "CS", "text": "Is their evidence of good housekeeping in the Coles Services Department storage area?"}, {"id": "clean-30", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.13", "risk": "M", "who": "CS", "text": "Is the stockroom floor clean and free of aged build-up?"}, {"id": "clean-31", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.14", "risk": "H", "who": "CS", "text": "Are ALL the drains with covers in place visibly clean with no heavy build-up?"}, {"id": "clean-32", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.15", "risk": "H", "who": "TM", "text": "Are the Dairy freezer and coolroom floor, walls, door and plastic curtain clean and free from ice build up?"}, {"id": "clean-33", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.16", "risk": "M", "who": "TM", "text": "Is the waste area clean and tidy and there is no sign of visible pests"}, {"id": "clean-34", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.17", "risk": "U", "who": "D", "text": "Was any training carried out in the department?"}, {"id": "clean-35", "dept": "Stock Room", "deptOrder": 2, "section": "Stockroom", "qno": "2.18", "risk": "U", "who": "D", "text": "Were there any key observations?"}, {"id": "clean-36", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Shop Floor", "qno": "3.01", "risk": "H", "who": "CS", "text": "Is the trading floor including corners and edges clean and showing a clean sheen? Is there any safety / slip hazards?"}, {"id": "clean-37", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Shop Floor", "qno": "3.02", "risk": "H", "who": "TM", "text": "Is floor cleanliness maintained?"}, {"id": "clean-38", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Shop Floor", "qno": "3.03", "risk": "M", "who": "CS", "text": "Is under gondolas and display shelving clean and any stock rubbish removed?"}, {"id": "clean-39", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Shop Floor", "qno": "3.04", "risk": "M", "who": "CS", "text": "Are all pillars and chrome bollards clean?"}, {"id": "clean-40", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Shop Floor", "qno": "3.05", "risk": "H", "who": "TM", "text": "Is the bread display on shop floor clean? Is customer bread slicer free of aged build up?"}, {"id": "clean-41", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Shop Floor", "qno": "3.06", "risk": "M", "who": "CS", "text": "Are the bunks and cake fridge\u2019s externals clean?"}, {"id": "clean-42", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Shop Floor", "qno": "3.07", "risk": "M", "who": "TM", "text": "Are the bunks and cake fridges internals clean?"}, {"id": "clean-43", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.08", "risk": "H", "who": "TM", "text": "Prep Area - Are hand wash facilities clean, supplied with liquid soap, supplied with warm water, supplied with hand towels and not being used for any other purpose other than hand washing?"}, {"id": "clean-44", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.09", "risk": "C", "who": "TM", "text": "Are all chemicals in the correct spray bottles and connected to the correct dial on the EcoMulti?"}, {"id": "clean-45", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.10", "risk": "H", "who": "TM", "text": "Prep Area - Are all chemicals in use in the department\u00a0approved for use?"}, {"id": "clean-46", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.11", "risk": "H", "who": "TM", "text": "Prep Area - Are all chemical drums/spray bottles free from damage and all labels legible? \u200b\u200b"}, {"id": "clean-47", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.12", "risk": "H", "who": "TM", "text": "Is the latest chemical wall chart displayed?"}, {"id": "clean-48", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.13", "risk": "U", "who": "TM", "text": "Are all the EcoMulti dispensers dosing D4A sanitiser at the correct concentration (>200ppm-<400ppm)?"}, {"id": "clean-49", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.14", "risk": "C", "who": "TM", "text": "Is a D4A Sanitiser spray bottle present, not empty, and is the D4A sanitiser in all spray bottles within the correct concentration range (>200ppm to <400ppm)?"}, {"id": "clean-50", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.15", "risk": "H", "who": "TM", "text": "Is all required PPE available - washing gloves (green), goggles?"}, {"id": "clean-51", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.16", "risk": "H", "who": "TM", "text": "Prep Area - Is the cleaning equipment available, clean, in good condition and the correct colour (Yellow)?"}, {"id": "clean-52", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.17", "risk": "M", "who": "TM", "text": "Prep Area - Are waste bins clean and liners in place?"}, {"id": "clean-53", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.18", "risk": "H", "who": "CS", "text": "Are floors free from aged build up?"}, {"id": "clean-54", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.19", "risk": "H", "who": "TM", "text": "Are floors free from excessive flour, pooling water and on the day build up?"}, {"id": "clean-55", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.20", "risk": "H", "who": "CS", "text": "Prep Area - Are walls and tiled splashbacks free from aged build-up and in good condition?"}, {"id": "clean-56", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.21", "risk": "M", "who": "CS", "text": "Are the wall fixtures free of any visible build-up?"}, {"id": "clean-57", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.22", "risk": "H", "who": "TM", "text": "Is the bakery food preparation equipment clean with no visible build up?"}, {"id": "clean-58", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.23", "risk": "H", "who": "TM", "text": "Prep Area - Ensure red knives are stored correctly, not in the oven panel?"}, {"id": "clean-59", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.24", "risk": "H", "who": "TM", "text": "Prep Area - Are food contact utensils (mixing bowls, knives, spoons etc) visibly clean, in good condition, free from damage / rust and stored correctly?"}, {"id": "clean-60", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.25", "risk": "H", "who": "TM", "text": "Does the MIXER or PREP BENCH pass a swab test?"}, {"id": "clean-61", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.251", "risk": "U", "who": "", "text": "Which part did you swab:"}, {"id": "clean-62", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.25A", "risk": "Reswab", "who": "", "text": "Does the first reswab pass the swab test?"}, {"id": "clean-63", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.25B", "risk": "Reswab", "who": "", "text": "Does the second reswab pass the swab test?"}, {"id": "clean-64", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.25C", "risk": "Reswab", "who": "", "text": "Does the third reswab pass the swab test?"}, {"id": "clean-65", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.25D", "risk": "Reswab", "who": "", "text": "Does the fourth reswab pass the swab test?"}, {"id": "clean-66", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.25E", "risk": "Reswab", "who": "", "text": "Does the fifth reswab pass the swab test?"}, {"id": "clean-67", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.26", "risk": "M", "who": "TM", "text": "Are the cupboards and drawers clean?"}, {"id": "clean-68", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.27", "risk": "M", "who": "TM", "text": "Are sinks, surrounding areas and drying/storage racks clean?"}, {"id": "clean-69", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.28", "risk": "H", "who": "TM", "text": "Is product stored in the freezer or cool room appropriately sealed to ensure it is not exposed to the environment?"}, {"id": "clean-70", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.29", "risk": "H", "who": "TM", "text": "Are boxes, cartons or crates stored off the ground to prevent cross contamination?"}, {"id": "clean-71", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.30", "risk": "H", "who": "TM", "text": "Are storage locations for spoons and knives in a clean and sanitary condition?"}, {"id": "clean-72", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.31", "risk": "H", "who": "CS", "text": "Are ALL the drains with covers in place visibly clean with no heavy build-up or offensive odours?"}, {"id": "clean-73", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.32", "risk": "H", "who": "TM", "text": "Is the freezer and coolroom racking, floor, walls, door and plastic curtain clean and free from ice build-up?"}, {"id": "clean-74", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.33", "risk": "M", "who": "TM", "text": "Is the external surface of the range hood clean"}, {"id": "clean-75", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.34", "risk": "H", "who": "TM", "text": "Are bakery ingredient containers and storage racks visibly clean, not damaged and in good condition?"}, {"id": "clean-76", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.35", "risk": "H", "who": "TM", "text": "Is baking equipment clean and in good condition"}, {"id": "clean-77", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.36", "risk": "H", "who": "TM", "text": "Are plastic bread rack covers clean and in good condition?"}, {"id": "clean-78", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.37", "risk": "M", "who": "CS/TM", "text": "Are the doors (exit and entry) visibly clean with no heavy build-up?"}, {"id": "clean-79", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.38", "risk": "U", "who": "TM", "text": "Confirm there is no pressure-hose in the Bakery Preparation Area."}, {"id": "clean-80", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.39", "risk": "H", "who": "TM", "text": "Investigate the department for poor cleaning standards"}, {"id": "clean-81", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.40", "risk": "U", "who": "D", "text": "Was any training carried out in the department?"}, {"id": "clean-82", "dept": "Bakery", "deptOrder": 3, "section": "Bakery - Prep Area", "qno": "3.41", "risk": "U", "who": "D", "text": "Were there any key observations?"}, {"id": "clean-83", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Shop Floor", "qno": "4.01", "risk": "M", "who": "CS", "text": "Is the shop floor including corners and edges clean and showing a clean sheen?"}, {"id": "clean-84", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Shop Floor", "qno": "4.02", "risk": "H", "who": "TM", "text": "Is floor cleanliness maintained?"}, {"id": "clean-85", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Shop Floor", "qno": "4.03", "risk": "M", "who": "CS", "text": "Are all pillars and chrome bollards clean?"}, {"id": "clean-86", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.04", "risk": "H", "who": "TM", "text": "FS - Prep Area - Are hand wash facilities clean and supplied with liquid soap, warm water, hand towels and not being used for any other purpose other than hand washing?"}, {"id": "clean-87", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.05", "risk": "C", "who": "TM", "text": "Are all chemicals in the correct spray bottles and connected to the correct dial on the EcoMulti?"}, {"id": "clean-88", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.06", "risk": "H", "who": "TM", "text": "Prep Area - Are all chemicals in use in the department\u00a0approved for use?"}, {"id": "clean-89", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.07", "risk": "H", "who": "TM", "text": "Prep Area - Are all chemical drums/spray bottles free from damage and all labels legible? \u200b"}, {"id": "clean-90", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.08", "risk": "U", "who": "TM", "text": "Are all EcoMulti dispensers dosing D4A sanitiser at the correct concentration (>200ppm - <400ppm)?"}, {"id": "clean-91", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.09", "risk": "C", "who": "TM", "text": "Is a D4A Sanitiser spray bottle present, not empty, and is the D4A sanitiser in all spray bottles within the correct concentration range (>200ppm to <400ppm)?"}, {"id": "clean-92", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.10", "risk": "H", "who": "TM", "text": "Latest chemical wall chart displayed and are cleaning card questions available and accessible?"}, {"id": "clean-93", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.11", "risk": "H", "who": "TM", "text": "Prep Area - Is all required PPE available (i.e. washing gloves (green) and goggles?)"}, {"id": "clean-94", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.12", "risk": "H", "who": "TM", "text": "Prep Area - Is the cleaning equipment available, clean, in good condition and the correct colour (Blue)?"}, {"id": "clean-95", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.13", "risk": "H", "who": "CS", "text": "Are floors free from aged build up?"}, {"id": "clean-96", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.14", "risk": "H", "who": "TM", "text": "Is floor cleaniness maintained and are the floors free from pooling water and in good condition?"}, {"id": "clean-97", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.15", "risk": "M", "who": "CS", "text": "Are doors, walls and splashbacks free from aged build-up and in good condition? Are wall fixtures and fittings clean?"}, {"id": "clean-98", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.16", "risk": "M", "who": "TM", "text": "Are waste bins clean and liners in place?"}, {"id": "clean-99", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.17", "risk": "H", "who": "TM", "text": "Are bowls which are currently stored and ready for use in clean and suitable condition?"}, {"id": "clean-100", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.18", "risk": "H", "who": "TM", "text": "Are utensils and knives which are currently stored and ready for use in clean and suitable condition?"}, {"id": "clean-101", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.19", "risk": "H", "who": "TM", "text": "Is food preparation equipment (Deli slicers, scales, over wrappers & trays) visibly clean and free of damage, rust, chips etc?"}, {"id": "clean-102", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.20", "risk": "H", "who": "TM", "text": "Prep Area - Does a clean and ready to use PREP BENCH pass a swab test?"}, {"id": "clean-103", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.201", "risk": "U", "who": "", "text": "Which part did you swab?"}, {"id": "clean-104", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.20A", "risk": "Reswab", "who": "", "text": "Does the first reswab pass the swab test?"}, {"id": "clean-105", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.20B", "risk": "Reswab", "who": "", "text": "Does the second reswab pass the swab test?"}, {"id": "clean-106", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.20C", "risk": "Reswab", "who": "", "text": "Does the third reswab pass the swab test?"}, {"id": "clean-107", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.20D", "risk": "Reswab", "who": "", "text": "Does the fourth reswab pass the swab test?"}, {"id": "clean-108", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.20E", "risk": "Reswab", "who": "", "text": "Does the fifth reswab pass the swab test?"}, {"id": "clean-109", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.21", "risk": "C", "who": "TM", "text": "Prep Area - Does a clean and ready to use DELI SLICER pass a swab test?"}, {"id": "clean-110", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.211", "risk": "U", "who": "", "text": "Which part did you swab?"}, {"id": "clean-111", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.21A", "risk": "Reswab", "who": "", "text": "Does the first reswab pass the swab test?"}, {"id": "clean-112", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.21B", "risk": "Reswab", "who": "", "text": "Does the second reswab pass the swab test?"}, {"id": "clean-113", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.21C", "risk": "Reswab", "who": "", "text": "Does the third reswab pass the swab test?"}, {"id": "clean-114", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.21D", "risk": "Reswab", "who": "", "text": "Does the fourth reswab pass the swab test?"}, {"id": "clean-115", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.21E", "risk": "Reswab", "who": "", "text": "Does the fifth reswab pass the swab test?"}, {"id": "clean-116", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.22", "risk": "M", "who": "TM", "text": "Prep Area - Are sinks, surrounding areas and drying/storage racks clean?"}, {"id": "clean-117", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.23", "risk": "H", "who": "CS", "text": "Are ALL the drains with covers in place visibly clean with no heavy build-up and no offensive odours?"}, {"id": "clean-118", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.24", "risk": "H", "who": "TM", "text": "Is the freezer and coolroom racking floor, walls, door and plastic curtain clean and free from ice build-up?"}, {"id": "clean-119", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.25", "risk": "H", "who": "TM", "text": "Are internal display cases including internal of front glass, sliding doors, air vents in deli case visibly clean and free from excessive condensation?"}, {"id": "clean-120", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.26", "risk": "H", "who": "TM", "text": "Are the window runners in the deli case visibly clean and free from aged build-up?"}, {"id": "clean-121", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.27", "risk": "H", "who": "TM", "text": "Are sticky mats in place in display cases?"}, {"id": "clean-122", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.28", "risk": "H", "who": "TM", "text": "Are hot chicken displays visibly clean (internal)?"}, {"id": "clean-123", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.29", "risk": "M", "who": "TM", "text": "Are delicatessen storage units/chicken trolleys kept clean? Under the bench, mobile and fixed unit?"}, {"id": "clean-124", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.30", "risk": "U", "who": "TM", "text": "Has residue/debris been removed from the base of the chicken oven between cooks, and is the drain plug strainer still in place (not removed)?"}, {"id": "clean-125", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.31", "risk": "M", "who": "CS", "text": "Prep Area - Are the externals of the oven canopy clean?"}, {"id": "clean-126", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.32", "risk": "M", "who": "TM", "text": "Prep Area - Is the grease guardian clean?"}, {"id": "clean-127", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.33", "risk": "M", "who": "CS", "text": "Prep Area - Are the externals of ice machine clean?"}, {"id": "clean-128", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.34", "risk": "H", "who": "TM", "text": "Prep Area - Are the internals of ice machine clean?"}, {"id": "clean-129", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.35", "risk": "H", "who": "TM", "text": "Is product stored in the freezer or cool room appropriately sealed to ensure it is not exposed to the environment?"}, {"id": "clean-130", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.36", "risk": "H", "who": "TM", "text": "Has the slicer clean been conducted in the last 4 hours according to the department planner and is the TM able to articulate the correct cleaning method and frequency?"}, {"id": "clean-131", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.37", "risk": "H", "who": "TM", "text": "Are boxes, cartons or crates stored off the ground to prevent cross contamination?"}, {"id": "clean-132", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.38", "risk": "H", "who": "TM", "text": "Prep Area - Investigate the department for poor cleaning standards."}, {"id": "clean-133", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.39", "risk": "U", "who": "D", "text": "Was any training carried out in the department?"}, {"id": "clean-134", "dept": "Delicatessen", "deptOrder": 4, "section": "Deli - Prep Area", "qno": "4.40", "risk": "U", "who": "D", "text": "Were there any key observations?"}, {"id": "clean-135", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Shop Floor", "qno": "5.01", "risk": "H", "who": "CS", "text": "Are the shop floor corners and edges clean"}, {"id": "clean-136", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Shop Floor", "qno": "5.02", "risk": "H", "who": "TM", "text": "Is floor cleanliness maintained?"}, {"id": "clean-137", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Shop Floor", "qno": "5.03", "risk": "H", "who": "CS", "text": "Are under gondolas and bunks clean and any stock rubbish removed?"}, {"id": "clean-138", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Shop Floor", "qno": "5.04", "risk": "M", "who": "CS", "text": "Are all pillars and chrome bollards clean?"}, {"id": "clean-139", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Shop Floor", "qno": "5.05", "risk": "M", "who": "CS", "text": "Are the externals of the bunks and display cases clean?"}, {"id": "clean-140", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Shop Floor", "qno": "5.06", "risk": "M", "who": "TM", "text": "Are the internals of the bunks and display cases clean?"}, {"id": "clean-141", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Shop Floor", "qno": "5.07", "risk": "M", "who": "CS", "text": "Are the customer scale units clean?"}, {"id": "clean-142", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Shop Floor", "qno": "5.08", "risk": "M", "who": "CS", "text": "Are waste bins clean and liners in place?"}, {"id": "clean-143", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Shop Floor", "qno": "5.09", "risk": "H", "who": "TM", "text": "Is the scoop and weigh area clean and free of aged build up?"}, {"id": "clean-144", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Shop Floor", "qno": "5.10", "risk": "U", "who": "TM", "text": "Is all cut watermelon on the shop floor stored in a refrigerated case, rather than at ambient temperature or on ice?"}, {"id": "clean-145", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.11", "risk": "H", "who": "TM", "text": "Prep Area - Are hand wash facilities accessible, supplied with liquid soap, supplied with warm water, supplied with hand towels and not being used for any other purpose other than hand washing?"}, {"id": "clean-146", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.12", "risk": "C", "who": "TM", "text": "Are all chemicals in the correct spray bottles and connected to the correct dial on the EcoMulti?"}, {"id": "clean-147", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.13", "risk": "H", "who": "TM", "text": "Prep Area - Are all chemicals in use in the department\u00a0approved for use?"}, {"id": "clean-148", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.14", "risk": "H", "who": "TM", "text": "Are all chemical drums/spray bottles free from damage and all labels legible?"}, {"id": "clean-149", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.15", "risk": "H", "who": "TM", "text": "Latest chemical wall chart displayed and are cleaning card available and accessible?"}, {"id": "clean-150", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.16", "risk": "Z", "who": "TM", "text": "Are all EcoMulti dispensers dosing D4A sanitiser at the correct concentration (>200ppm-<400ppm)?"}, {"id": "clean-151", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.17", "risk": "C", "who": "TM", "text": "Is a D4A Sanitiser spray bottle present, not empty, and is the D4A sanitiser in all spray bottles within the correct concentration range (>200ppm to <400ppm)?"}, {"id": "clean-152", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.18", "risk": "U", "who": "TM", "text": "Is the EcoMulti dispenser dosing Fruit Wash at the correct concentration (100ppm-200ppm)?"}, {"id": "clean-153", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.19", "risk": "H", "who": "TM", "text": "Is all required PPE available - washing gloves (green), goggles?"}, {"id": "clean-154", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.20", "risk": "H", "who": "TM", "text": "Is the cleaning equipment available, clean, in good condition and the correct colour (Green)?"}, {"id": "clean-155", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.21", "risk": "M", "who": "CS", "text": "Are waste bins clean and liners in place?"}, {"id": "clean-156", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.22", "risk": "H", "who": "CS", "text": "Are floors visibly clean, dry and in good condition?"}, {"id": "clean-157", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.23", "risk": "M", "who": "CS", "text": "Are walls, tiled splash back areas visibly clean and in good condition? Are the fixtures upon walls in clean suitable condition?"}, {"id": "clean-158", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.24", "risk": "M", "who": "TM", "text": "Is racking, shelving and other fixtures visibly clean and in good condition & free from damage/rust?"}, {"id": "clean-159", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.25", "risk": "H", "who": "TM", "text": "Is the chopping board and over wrapper clean and in suitable condition?"}, {"id": "clean-160", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.26", "risk": "H", "who": "TM", "text": "Are boxes, cartons or crates stored off the ground to prevent cross contamination?"}, {"id": "clean-161", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.27", "risk": "C", "who": "TM", "text": "Are the knives stored correctly, and are both the knives and knife holder clean, in good condition, and free from rust?"}, {"id": "clean-162", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.28", "risk": "H", "who": "TM", "text": "Does a clean chopping board, wrapper or knife pass a swab test?"}, {"id": "clean-163", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.281", "risk": "U", "who": "", "text": "Which part did you swab?"}, {"id": "clean-164", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.28A", "risk": "Reswab", "who": "", "text": "Does the first reswab pass the swab test?"}, {"id": "clean-165", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.28B", "risk": "Reswab", "who": "", "text": "Does the second reswab pass the swab test?"}, {"id": "clean-166", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.28C", "risk": "Reswab", "who": "", "text": "Does the third reswab pass the swab test?"}, {"id": "clean-167", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.28D", "risk": "Reswab", "who": "", "text": "Does the fourth reswab pass the swab test?"}, {"id": "clean-168", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.28E", "risk": "Reswab", "who": "", "text": "Does the fifth reswab pass the swab test?"}, {"id": "clean-169", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.29", "risk": "M", "who": "TM", "text": "Are sinks, surrounding areas and drying/storage racks clean?"}, {"id": "clean-170", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.30", "risk": "H", "who": "CS", "text": "Are ALL the drains with covers in place visibly clean with no heavy build-up or offensive odours?"}, {"id": "clean-171", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.31", "risk": "M", "who": "CS", "text": "Is the cool room (including racking) visibly clean with no heavy deposits or build up?"}, {"id": "clean-172", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.32", "risk": "M", "who": "CS", "text": "Prep Area - Is the ice machine visibly clean externally? Is the area around the machine dry?"}, {"id": "clean-173", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.33", "risk": "H", "who": "TM", "text": "Is the ice machine visibly clean internally and free from mould growth?"}, {"id": "clean-174", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.34", "risk": "H", "who": "TM", "text": "Investigate the department for poor cleaning standards."}, {"id": "clean-175", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.35", "risk": "U", "who": "D", "text": "Was any training carried out in the department?"}, {"id": "clean-176", "dept": "Fresh Produce", "deptOrder": 5, "section": "Fresh Produce - Prep Area", "qno": "5.36", "risk": "U", "who": "D", "text": "Were there any key observations?"}, {"id": "clean-177", "dept": "Meat", "deptOrder": 6, "section": "Meat", "qno": "6.01", "risk": "M", "who": "CS", "text": "Is the trading floor including corners and edge clean?"}, {"id": "clean-178", "dept": "Meat", "deptOrder": 6, "section": "Meat", "qno": "6.02", "risk": "M", "who": "CS", "text": "Are all pillars and chrome bollards clean?"}, {"id": "clean-179", "dept": "Meat", "deptOrder": 6, "section": "Meat", "qno": "6.03", "risk": "M", "who": "TM", "text": "Is the display case (fronts, tops, base, glass, mirrors and ticket stripping) clean?"}, {"id": "clean-180", "dept": "Meat", "deptOrder": 6, "section": "Meat", "qno": "6.04", "risk": "H", "who": "TM", "text": "Is meat case shelving clean?"}, {"id": "clean-181", "dept": "Meat", "deptOrder": 6, "section": "Meat", "qno": "6.05", "risk": "U", "who": "TM", "text": "Are all EcoMulti dispensers dosing D4A sanitiser at the correct concentration (>200ppm-<400ppm)?"}, {"id": "clean-182", "dept": "Meat", "deptOrder": 6, "section": "Meat", "qno": "6.06", "risk": "H", "who": "TM", "text": "Prep Area - Is the cool room (including racking) visibly clean with no heavy deposits or build up?  This includes the floor, walls, door, and plastic curtain."}, {"id": "clean-183", "dept": "Meat", "deptOrder": 6, "section": "Meat", "qno": "6.07", "risk": "H", "who": "TM", "text": "If the former meat department area is still present and not being used for online operations, inspect it for signs of poor cleaning standards."}, {"id": "clean-184", "dept": "Meat", "deptOrder": 6, "section": "Meat", "qno": "6.08", "risk": "U", "who": "D", "text": "Was any training carried out in the department?"}, {"id": "clean-185", "dept": "Meat", "deptOrder": 6, "section": "Meat", "qno": "6.09", "risk": "U", "who": "D", "text": "Were there any key observations?"}, {"id": "clean-186", "dept": "Grocery/Dairy", "deptOrder": 7, "section": "Grocery", "qno": "7.01", "risk": "M", "who": "CS", "text": "Are under the gondolas clean with no visible build up and any stock and debris removed?"}, {"id": "clean-187", "dept": "Grocery/Dairy", "deptOrder": 7, "section": "Grocery", "qno": "7.02", "risk": "M", "who": "CS", "text": "Is around the gondola/outrigger feet free of built up debris?"}, {"id": "clean-188", "dept": "Grocery/Dairy", "deptOrder": 7, "section": "Grocery", "qno": "7.03", "risk": "M", "who": "CS", "text": "Are all pillars and chrome bollards clean?"}, {"id": "clean-189", "dept": "Grocery/Dairy", "deptOrder": 7, "section": "Grocery", "qno": "7.04", "risk": "U", "who": "TM", "text": "Are the priority shelves (soft drinks, non-refrigerated juices and non-refrigerated egg shelves) clean with no visible build up?"}, {"id": "clean-190", "dept": "Grocery/Dairy", "deptOrder": 7, "section": "Grocery", "qno": "7.05", "risk": "M", "who": "TM", "text": "Is the ticket stripping in grocery clean?"}, {"id": "clean-191", "dept": "Grocery/Dairy", "deptOrder": 7, "section": "Dairy", "qno": "7.07", "risk": "H", "who": "TM", "text": "Are the milk shelves, trolleys or dollies clean?"}, {"id": "clean-192", "dept": "Grocery/Dairy", "deptOrder": 7, "section": "Dairy", "qno": "7.08", "risk": "H", "who": "TM", "text": "Are the dairy display cases internally including shelves and ticket stripping clean?"}, {"id": "clean-193", "dept": "Grocery/Dairy", "deptOrder": 7, "section": "Dairy", "qno": "7.09", "risk": "M", "who": "TM", "text": "Are the dairy display cases externally including glass and mirrors and clean?"}, {"id": "clean-194", "dept": "Grocery/Dairy", "deptOrder": 7, "section": "Dairy", "qno": "7.10", "risk": "H", "who": "TM", "text": "If there is a leaking case in the dairy department, has the store followed the correct controls?"}, {"id": "clean-195", "dept": "Grocery/Dairy", "deptOrder": 7, "section": "Dairy", "qno": "7.11", "risk": "M", "who": "CS", "text": "Is the freezer doors external glass (on the outside) and door jambs clean and without signs of visible build up?"}, {"id": "clean-196", "dept": "Grocery/Dairy", "deptOrder": 7, "section": "Dairy", "qno": "7.12", "risk": "M", "who": "TM", "text": "Are the internals of the freezers clean?"}, {"id": "clean-197", "dept": "Grocery/Dairy", "deptOrder": 7, "section": "Dairy", "qno": "7.13", "risk": "U", "who": "D", "text": "Was any training carried out in the department?"}, {"id": "clean-198", "dept": "Grocery/Dairy", "deptOrder": 7, "section": "Dairy", "qno": "7.14", "risk": "U", "who": "D", "text": "Were there any key observations?"}, {"id": "clean-199", "dept": "Team Amenities", "deptOrder": 8, "section": "Team Amenities", "qno": "8.01", "risk": "H", "who": "CS", "text": "Are the team room floors visibly clean, with no heavy deposits or build up under benches and behind movable objects e.g chairs and fridge?"}, {"id": "clean-200", "dept": "Team Amenities", "deptOrder": 8, "section": "Team Amenities", "qno": "8.02", "risk": "M", "who": "TM", "text": "Is all kitchen equipment (microwave, sandwich press, toaster, water cooler etc) clean? Are the tea/coffee/sugar dispensers and containers clean?"}, {"id": "clean-201", "dept": "Team Amenities", "deptOrder": 8, "section": "Team Amenities", "qno": "8.03", "risk": "M", "who": "CS", "text": "Are team room bins clean and liners in place?"}, {"id": "clean-202", "dept": "Team Amenities", "deptOrder": 8, "section": "Team Amenities", "qno": "8.04", "risk": "C", "who": "TM", "text": "Are all chemicals stored in the correctly labelled bottles and stored correctly?"}, {"id": "clean-203", "dept": "Team Amenities", "deptOrder": 8, "section": "Team Amenities", "qno": "8.05", "risk": "C", "who": "TM", "text": "Are approved cleaning chemicals being used?"}, {"id": "clean-204", "dept": "Team Amenities", "deptOrder": 8, "section": "Team Amenities", "qno": "8.06", "risk": "H", "who": "TM", "text": "Are the team room tables and chairs clean?"}, {"id": "clean-205", "dept": "Team Amenities", "deptOrder": 8, "section": "Team Amenities", "qno": "8.07", "risk": "M", "who": "CS", "text": "Are the lockers, locker room floors and walls visibly clean, with no heavy deposits or build up?"}, {"id": "clean-206", "dept": "Team Amenities", "deptOrder": 8, "section": "Team Amenities", "qno": "8.08", "risk": "H", "who": "TM", "text": "Is the uniform storage area neat and tidy?"}, {"id": "clean-207", "dept": "Team Amenities", "deptOrder": 8, "section": "Team Amenities", "qno": "8.09", "risk": "H", "who": "TM", "text": "Are tops of lockers clear of rubbish and debris?"}, {"id": "clean-208", "dept": "Team Amenities", "deptOrder": 8, "section": "Team Amenities", "qno": "8.10", "risk": "H", "who": "TM", "text": "Are hand wash facilities accessible, supplied with liquid soap, supplied with warm water, supplied with hand towels and not being used for any other purpose other than hand washing?"}, {"id": "clean-209", "dept": "Team Amenities", "deptOrder": 8, "section": "Team Amenities", "qno": "8.11", "risk": "H", "who": "CS", "text": "Are all toilet floors, including any urinal steps, clean and clear of debris, wet-mopped and disinfected, ensuring all scuffmarks, spots and aged build-up is removed?"}, {"id": "clean-210", "dept": "Team Amenities", "deptOrder": 8, "section": "Team Amenities", "qno": "8.12", "risk": "M", "who": "CS", "text": "Are all toilet walls, doors, ledges, partitions, taps, basins, mirrors, hand dryers, and chrome fixtures clean and dust free?"}, {"id": "clean-211", "dept": "Team Amenities", "deptOrder": 8, "section": "Team Amenities", "qno": "8.13", "risk": "H", "who": "CS", "text": "Are the inner and outer surfaces of all toilet bowls including lids and seats, and all hand basins, and urinals free from aged build-up and odourless?"}, {"id": "clean-212", "dept": "Team Amenities", "deptOrder": 8, "section": "Team Amenities", "qno": "8.14", "risk": "M", "who": "TM", "text": "Are stairways, landings and corridors free from trip hazards? (Excluding stairways to plant rooms)"}, {"id": "clean-213", "dept": "Team Amenities", "deptOrder": 8, "section": "Team Amenities", "qno": "8.15", "risk": "M", "who": "CS", "text": "Are office floors, walls, doors and bins clean and clear of debris?"}, {"id": "clean-214", "dept": "Team Amenities", "deptOrder": 8, "section": "Team Amenities", "qno": "8.16", "risk": "U", "who": "D", "text": "Was any training carried out in the department?"}, {"id": "clean-215", "dept": "Team Amenities", "deptOrder": 8, "section": "Team Amenities", "qno": "8.17", "risk": "U", "who": "D", "text": "Were there any key observations?"}, {"id": "clean-216", "dept": "Innovation", "deptOrder": 9, "section": "Innovation", "qno": "9.01", "risk": "H", "who": "TM", "text": "Confirm Dishwasher (if available) is functional with both Calzec and Spot Aid connected to the unit?"}, {"id": "clean-217", "dept": "Innovation", "deptOrder": 9, "section": "Innovation", "qno": "9.02", "risk": "H", "who": "TM", "text": "Is the orange juicer (internal and external), bin cavity, and juice fridge (internal and external) clean and free from aged build-up, food residue, dust, and spillover or fermentation flies?"}, {"id": "clean-218", "dept": "Innovation", "deptOrder": 9, "section": "Innovation", "qno": "9.03", "risk": "H", "who": "TM", "text": "Is the Perfect Fry machine externally clean and presentable."}, {"id": "clean-219", "dept": "Innovation", "deptOrder": 9, "section": "Innovation", "qno": "9.04", "risk": "H", "who": "TM", "text": "Are internal and external of the hot food display clean?"}, {"id": "clean-220", "dept": "Innovation", "deptOrder": 9, "section": "Innovation", "qno": "9.05", "risk": "H", "who": "TM", "text": "Is the Mochi display clean and presentable to customers?"}, {"id": "clean-221", "dept": "Innovation", "deptOrder": 9, "section": "Innovation", "qno": "", "risk": "Other", "who": "", "text": "- H - TM - Is the Coffee Machine externally clean and presentable?"}, {"id": "clean-222", "dept": "Innovation", "deptOrder": 9, "section": "Innovation", "qno": "9.07", "risk": "U", "who": "D", "text": "Was any training carried out in the department?"}, {"id": "clean-223", "dept": "Innovation", "deptOrder": 9, "section": "Innovation", "qno": "9.08", "risk": "U", "who": "D", "text": "Were there any key observations?"}, {"id": "clean-224", "dept": "Online", "deptOrder": 10, "section": "online", "qno": "10.01", "risk": "H", "who": "TM", "text": "Is the cool room visibly clean with no heavy deposits or build up?"}, {"id": "clean-225", "dept": "Online", "deptOrder": 10, "section": "online", "qno": "10.02", "risk": "H", "who": "CS", "text": "Are all the drains with covers in place visibly clean with no heavy build-up or offensive odours?"}, {"id": "clean-226", "dept": "Online", "deptOrder": 10, "section": "online", "qno": "10.03", "risk": "H", "who": "TM", "text": "Are the online room freezers visibly clean with no heavy build up?"}, {"id": "clean-227", "dept": "Online", "deptOrder": 10, "section": "online", "qno": "10.04", "risk": "H", "who": "TM", "text": "Are the online room crates clean?"}, {"id": "clean-228", "dept": "Online", "deptOrder": 10, "section": "online", "qno": "10.05", "risk": "M", "who": "TM", "text": "Are the online room eskies clean?"}, {"id": "clean-229", "dept": "Online", "deptOrder": 10, "section": "online", "qno": "10.06", "risk": "C", "who": "TM", "text": "Are correct Diversey chemicals available/used within the department (D4 Sanitiser, etc.. )?"}, {"id": "clean-230", "dept": "Online", "deptOrder": 10, "section": "online", "qno": "10.07", "risk": "H", "who": "TM", "text": "Are all chemical spray bottles labelled, and do they contain the correct chemical?"}, {"id": "clean-231", "dept": "Online", "deptOrder": 10, "section": "online", "qno": "10.08", "risk": "H", "who": "TM", "text": "Are the scales in online room visibly clean and in good condition?"}, {"id": "clean-232", "dept": "Online", "deptOrder": 10, "section": "online", "qno": "10.09", "risk": "M", "who": "TM", "text": "Are trolleys visibly clean, free from rubbish and damage?"}, {"id": "clean-233", "dept": "Online", "deptOrder": 10, "section": "online", "qno": "10.10", "risk": "U", "who": "D", "text": "Was any training carried out in the department?"}, {"id": "clean-234", "dept": "Online", "deptOrder": 10, "section": "online", "qno": "10.11", "risk": "U", "who": "D", "text": "Were there any key observations?"}];
+// ---------- Backend config ----------
+// Paste your Google Apps Script Web App URL here (ends in /exec).
+// See tracker_backend_AppsScript.gs.txt for setup steps.
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz_XK-VUtcns0MAm32d7OU9M85m5ZvBgnYugp9HDq18aRdu1M94PVtUQLuYO3ru3qtF/exec';
+
+// ---------- State ----------
+let state = {
+  mode: 'checklist',       // 'checklist' | 'summary'
+  search: '',
+  riskFilter: null,        // 'C' | 'H' | 'NS' | 'open' | null
+  openDepts: new Set(),
+  openHowto: new Set(),
+  ticks: {},               // { itemId: true }
+  syncError: false,
+};
+
+const DATA = CLEANING_DATA;
+const AUDIT_ID = 'cleaning-hygiene';
+
+function todayKey() {
+  const d = new Date();
+  return d.toISOString().slice(0, 10);
+}
+function fmtDateLabel() {
+  const d = new Date();
+  return d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+}
+
+// ---------- Backend sync ----------
+async function loadTicks() {
+  try {
+    const url = `${SCRIPT_URL}?date=${todayKey()}&audit=${AUDIT_ID}`;
+    const res = await fetch(url);
+    const json = await res.json();
+    state.ticks = {};
+    (json.ticks || []).forEach(id => { state.ticks[id] = true; });
+    state.syncError = false;
+  } catch (e) {
+    console.error('load failed', e);
+    state.syncError = true;
+  }
+}
+async function postAction(itemId, action) {
+  try {
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      // text/plain avoids a CORS preflight against Apps Script
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ date: todayKey(), audit: AUDIT_ID, itemId, action }),
+    });
+    state.syncError = false;
+  } catch (e) {
+    console.error('sync failed', e);
+    state.syncError = true;
+  }
+}
+async function toggleTick(id) {
+  const wasChecked = !!state.ticks[id];
+  if (wasChecked) delete state.ticks[id];
+  else state.ticks[id] = true;
+  render(); // optimistic UI update
+  await postAction(id, wasChecked ? 'untick' : 'tick');
+}
+async function clearTodayTicks() {
+  if (!confirm("Clear everyone's ticks for today? This can't be undone.")) return;
+  state.ticks = {};
+  render();
+  await postAction('', 'clear');
+}
+
+// ---------- Helpers ----------
+function riskLabel(r) {
+  if (r === 'C') return 'Critical';
+  if (r === 'H') return 'High';
+  if (r === 'M') return 'Medium';
+  if (r === 'U') return 'Unscored';
+  if (r === 'Reswab') return 'Reswab';
+  if (r === 'Auto-High') return 'Auto-High';
+  return r;
+}
+function isSimpleRisk(r) { return r === 'C' || r === 'H' || r === 'M'; }
+function groupByDept(items) {
+  const map = new Map();
+  for (const it of items) {
+    if (!map.has(it.dept)) map.set(it.dept, { dept: it.dept, order: it.deptOrder, items: [] });
+    map.get(it.dept).items.push(it);
+  }
+  return [...map.values()].sort((a, b) => a.order - b.order);
+}
+function matchesFilters(it) {
+  if (state.search) {
+    const s = state.search.toLowerCase();
+    if (!it.text.toLowerCase().includes(s) && !(it.qno || '').toLowerCase().includes(s)) return false;
+  }
+  if (state.riskFilter === 'open') {
+    if (state.ticks[it.id]) return false;
+  } else if (state.riskFilter === 'other') {
+    if (isSimpleRisk(it.risk)) return false;
+  } else if (state.riskFilter) {
+    if (it.risk !== state.riskFilter) return false;
+  }
+  return true;
+}
+
+// ---------- Rendering ----------
+function render() {
+  renderHeader();
+  document.getElementById('resetBtn').onclick = clearTodayTicks;
+  if (state.mode === 'checklist') renderChecklist();
+  else renderSummary();
+}
+function renderHeader() {
+  document.getElementById('dateLabel').textContent = fmtDateLabel();
+  const teamNote = document.getElementById('teamNote');
+  if (teamNote) teamNote.textContent = state.syncError ? 'sync issue — retrying' : 'shared with team';
+  const total = DATA.length;
+  const done = DATA.filter(it => state.ticks[it.id]).length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  document.getElementById('progressCount').textContent = `${done} / ${total}`;
+  document.getElementById('progressFill').style.width = pct + '%';
+
+  const outstanding = DATA.filter(it => !state.ticks[it.id] && (it.risk === 'C' || it.risk === 'H')).length;
+  const chip = document.getElementById('outstandingChip');
+  if (outstanding === 0) {
+    chip.textContent = 'All critical/high checks complete';
+    chip.classList.add('clear');
+  } else {
+    chip.textContent = `${outstanding} critical/high check${outstanding === 1 ? '' : 's'} outstanding`;
+    chip.classList.remove('clear');
+  }
+}
+function riskBarSegments(items) {
+  const counts = { C: 0, H: 0, M: 0, other: 0 };
+  for (const it of items) {
+    if (state.ticks[it.id]) continue;
+    if (it.risk === 'C') counts.C++;
+    else if (it.risk === 'H') counts.H++;
+    else if (it.risk === 'M') counts.M++;
+    else counts.other++;
+  }
+  const total = items.length;
+  if (total === 0) return '';
+  const segs = [
+    { c: counts.C, color: 'var(--crit)' },
+    { c: counts.H, color: 'var(--high)' },
+    { c: counts.M, color: 'var(--med)' },
+    { c: counts.other, color: 'var(--low)' },
+  ];
+  return segs.map(s => s.c > 0 ? `<span style="width:${(s.c / total) * 100}%;background:${s.color}"></span>` : '').join('');
+}
+function renderChecklist() {
+  document.getElementById('controlsBar').style.display = 'flex';
+  const items = DATA.filter(matchesFilters);
+  const groups = groupByDept(items);
+  const allGroups = groupByDept(DATA);
+
+  const content = document.getElementById('content');
+  if (groups.length === 0) {
+    content.innerHTML = `<div class="empty-state">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <div>No items match your filters.</div>
+    </div>`;
+    return;
+  }
+
+  content.innerHTML = groups.map(g => {
+    const total = g.items.length;
+    const done = g.items.filter(it => state.ticks[it.id]).length;
+    const isOpen = state.openDepts.has(g.dept);
+    const fullGroupItems = allGroups.find(x => x.dept === g.dept).items;
+    return `
+    <div class="dept-card ${isOpen ? 'open' : ''}" data-dept="${escAttr(g.dept)}">
+      <div class="dept-head" data-toggle-dept="${escAttr(g.dept)}">
+        <div class="dept-head-left">
+          <div>
+            <div class="dept-title">${esc(g.dept)}</div>
+            <div class="dept-count">${done}/${total} done${total !== fullGroupItems.length ? ` · ${g.items.length} shown` : ''}</div>
+          </div>
+        </div>
+        <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="risk-bar">${riskBarSegments(fullGroupItems)}</div>
+      <div class="dept-body">
+        ${g.items.map(itemRow).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  content.querySelectorAll('[data-toggle-dept]').forEach(el => {
+    el.addEventListener('click', () => {
+      const d = el.getAttribute('data-toggle-dept');
+      if (state.openDepts.has(d)) state.openDepts.delete(d); else state.openDepts.add(d);
+      render();
+    });
+  });
+  content.querySelectorAll('[data-chk]').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleTick(el.getAttribute('data-chk'));
+    });
+  });
+  content.querySelectorAll('[data-howto]').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = el.getAttribute('data-howto');
+      if (state.openHowto.has(id)) state.openHowto.delete(id); else state.openHowto.add(id);
+      render();
+    });
+  });
+}
+function itemRow(it) {
+  const checked = !!state.ticks[it.id];
+  const howtoOpen = state.openHowto.has(it.id);
+  const hasHowto = !!it.howto;
+  return `
+  <div class="item ${checked ? 'done' : ''}">
+    <div class="chk ${checked ? 'checked' : ''}" data-chk="${it.id}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>
+    </div>
+    <div class="item-body">
+      <div class="item-top">
+        ${it.risk ? `<span class="badge ${it.risk}">${riskLabel(it.risk)}</span>` : ''}
+        ${it.qno ? `<span class="qno">#${esc(it.qno)}</span>` : ''}
+        ${it.who ? `<span class="who-tag">${esc(it.who)}</span>` : ''}
+      </div>
+      <div class="item-text">${esc(it.text)}</div>
+      ${hasHowto ? `<div class="howto-toggle" data-howto="${it.id}">${howtoOpen ? 'Hide why / how to check' : 'Why / how to check'}</div>
+      <div class="howto-text ${howtoOpen ? 'show' : ''}">${esc(it.howto)}</div>` : ''}
+    </div>
+  </div>`;
+}
+function renderSummary() {
+  document.getElementById('controlsBar').style.display = 'none';
+  const groups = groupByDept(DATA);
+  const content = document.getElementById('content');
+
+  content.innerHTML = `<div class="summary-grid">` + groups.map(g => {
+    const total = g.items.length;
+    const done = g.items.filter(it => state.ticks[it.id]).length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    const crit = g.items.filter(it => it.risk === 'C' && !state.ticks[it.id]).length;
+    const high = g.items.filter(it => it.risk === 'H' && !state.ticks[it.id]).length;
+    const med = g.items.filter(it => it.risk === 'M' && !state.ticks[it.id]).length;
+    const tags = [];
+    if (crit) tags.push(`<span class="stag crit">${crit} critical</span>`);
+    if (high) tags.push(`<span class="stag high">${high} high</span>`);
+    if (med) tags.push(`<span class="stag med">${med} medium</span>`);
+    if (!crit && !high && !med) tags.push(`<span class="stag clear">All clear</span>`);
+    return `
+    <div class="summary-card">
+      <div class="summary-top">
+        <div class="summary-dept">${esc(g.dept)}</div>
+        <div class="summary-pct">${pct}%</div>
+      </div>
+      <div class="summary-track"><div class="summary-fill" style="width:${pct}%"></div></div>
+      <div class="summary-tags">${tags.join('')} <span class="stag" style="background:var(--paper);color:var(--muted)">${done}/${total} checked</span></div>
+    </div>`;
+  }).join('') + `</div>`;
+}
+
+function esc(s) {
+  return (s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+function escAttr(s) { return esc(s).replace(/'/g, '&#39;'); }
+
+// ---------- Wiring ----------
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.mode = btn.getAttribute('data-mode');
+    render();
+  });
+});
+document.querySelectorAll('.rf-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const r = btn.getAttribute('data-risk');
+    if (state.riskFilter === r) {
+      state.riskFilter = null;
+      btn.classList.remove('active');
+    } else {
+      document.querySelectorAll('.rf-btn').forEach(b => b.classList.remove('active'));
+      state.riskFilter = r;
+      btn.classList.add('active');
+    }
+    renderChecklist();
+  });
+});
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  state.search = e.target.value;
+  renderChecklist();
+});
+
+// ---------- Init ----------
+(async function init() {
+  if (SCRIPT_URL.includes('PASTE_YOUR')) {
+    document.getElementById('content').innerHTML = `<div class="empty-state">
+      <div style="font-weight:700;color:var(--ink);margin-bottom:6px;">Backend not connected yet</div>
+      <div>Open app.js in this file and paste your Google Apps Script Web App URL into SCRIPT_URL near the top. See the setup instructions in tracker_backend_AppsScript.gs.txt.</div>
+    </div>`;
+    return;
+  }
+  await loadTicks();
+  render();
+  // Poll for updates from other devices every 20s
+  setInterval(async () => {
+    await loadTicks();
+    render();
+  }, 20000);
+})();
+
+</script>
+</body>
+</html>
